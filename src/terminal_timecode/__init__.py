@@ -56,6 +56,11 @@ def _frame_digits(fps: float) -> int:
     return 3 if round(fps) >= 100 else 2
 
 
+def _written(h: int, m: int, s: int, f: int, fps: float, drop_frame: bool) -> str:
+    """A timecode as it's written: ';' before the frames for drop-frame, three frame digits from 100 fps up."""
+    return f"{h:02d}:{m:02d}:{s:02d}{';' if drop_frame else ':'}{f:0{_frame_digits(fps)}d}"
+
+
 def skipped_per_minute(fps: float, drop_frame: bool) -> int:
     """How many frame numbers drop-frame skips each minute: 2 at 29.97, 4 at 59.94, 0 otherwise."""
     whole = round(fps)
@@ -63,12 +68,13 @@ def skipped_per_minute(fps: float, drop_frame: bool) -> int:
 
 
 def problem(value: str, fps: float, drop_frame: bool = False) -> str | None:
-    """Why a timecode can't exist at this rate, or None if it can. Strict: two digits per field, ';' exactly when
-    drop-frame, no number drop-frame skips, below 24 hours; three frame digits from 100 fps up. For lenient typing
+    """Why a timecode can't exist at this rate, or None if it can. Strict: two digits per field (three for the frames
+    from 100 fps up), ';' exactly when drop-frame, no number drop-frame skips, below 24 hours. For lenient typing
     (1:0:0:0, 01000000), see typed()."""
+    digits = _frame_digits(fps)
     match = SHAPE.match(value or "")
-    if not match or len(match[5]) != _frame_digits(fps):
-        return "not HH:MM:SS:FFF" if _frame_digits(fps) == 3 else "not HH:MM:SS:FF"
+    if not match or len(match[5]) != digits:
+        return "not HH:MM:SS:" + "F" * digits
     h, m, s, f = (int(match[i]) for i in (1, 2, 3, 5))
     skipped = skipped_per_minute(fps, drop_frame)
     if drop_frame and not skipped:
@@ -109,15 +115,15 @@ def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
     # real time, so the last 86 seconds before 24:00:00 came out wrong.
     whole = round(rate)
     seconds, f = divmod(frames % (whole * 86400), whole)
-    return f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}:{f:0{_frame_digits(fps)}d}"
+    return _written(seconds // 3600, seconds // 60 % 60, seconds % 60, f, fps, False)
 
 
 def typed(text: str, fps: float, drop_frame: bool = False) -> str:
     """What someone typed or pasted, as the nearest timecode that exists at this rate. Four fields with any
     separators (1:0:0:0, 01;00;00;00), or digits alone, filled from the left (0100 is 01:00:00:00; only the first
-    eight count, nine from 100 fps up, where frames take three). Then clamped: hours to 23, minutes and seconds to 59, frames below the rate, and a number
-    drop-frame skips moves up to the first that exists. The separator follows `drop_frame`, not the text. Refuses
-    text without a digit (ValueError)."""
+    eight count, nine from 100 fps up, where frames take three). Then clamped: hours to 23, minutes and seconds to
+    59, frames below the rate, and a number drop-frame skips moves up to the first that exists. The separator follows
+    `drop_frame`, not the text. Refuses text without a digit (ValueError)."""
     skipped = skipped_per_minute(fps, drop_frame)
     if drop_frame and not skipped:
         raise ValueError(f"{fps} fps has no drop-frame timecode")
@@ -134,14 +140,15 @@ def typed(text: str, fps: float, drop_frame: bool = False) -> str:
     h, m, s, f = min(h, 23), min(m, 59), min(s, 59), min(f, round(exact_rate(fps)) - 1)
     if skipped and s == 0 and m % 10 and f < skipped:
         f = skipped
-    return f"{h:02d}:{m:02d}:{s:02d}{';' if drop_frame else ':'}{f:0{width}d}"
+    return _written(h, m, s, f, fps, drop_frame)
 
 
 def frame_number(
-    value: str, fps: float, drop_frame: bool = False, start: str = "00:00:00:00", start_number: int = 0
+    value: str, fps: float, drop_frame: bool = False, start: str | None = None, start_number: int = 0
 ) -> int:
     """A timecode's frame number, counting `start` as frame `start_number` (VFX: a reel's first frame as 1001). The
     default counts from 00:00:00:00, as Resolve and scanners' DPX numbering do. Refuses a number below 0."""
+    start = start or to_timecode(0, fps, drop_frame)
     number = to_frames(value, fps, drop_frame) - to_frames(start, fps, drop_frame) + start_number
     if number < 0:
         raise ValueError(f"{value} comes before frame 0 when {start} is frame {start_number}")
@@ -149,9 +156,10 @@ def frame_number(
 
 
 def from_frame_number(
-    number: int, fps: float, drop_frame: bool = False, start: str = "00:00:00:00", start_number: int = 0
+    number: int, fps: float, drop_frame: bool = False, start: str | None = None, start_number: int = 0
 ) -> str:
     """The timecode of a frame number, counting `start` as frame `start_number` (the reverse of frame_number)."""
+    start = start or to_timecode(0, fps, drop_frame)
     if number < 0:
         raise ValueError("frame numbers start at 0")
     frames = to_frames(start, fps, drop_frame) + number - start_number

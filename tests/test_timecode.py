@@ -118,3 +118,10 @@ def test_any_nine_digits_give_a_timecode_that_exists_from_100_fps_up():
     for fps in (100, 119.88, 120, 150):
         for n in range(0, 1_000_000_000, 104_729):
             assert tc.problem(tc.typed(f"{n:09d}", fps), fps) is None
+
+
+def test_frame_numbers_count_from_00_00_00_00_by_default_at_every_rate():
+    for fps, drop, value in ((24, False, "00:00:01:05"), (29.97, True, "00:01:00;02"), (120, False, "00:00:01:005")):
+        number = tc.to_frames(value, fps, drop)
+        assert tc.frame_number(value, fps, drop) == number
+        assert tc.from_frame_number(number, fps, drop) == value
