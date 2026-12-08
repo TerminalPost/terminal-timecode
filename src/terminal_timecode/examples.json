@@ -301,6 +301,27 @@
    "drop_frame": false,
    "frames": 540000,
    "timecode": "01:00:00:000"
+  },
+  {
+   "fps": 29.97,
+   "drop_frame": false,
+   "frames": 2591999,
+   "timecode": "23:59:59:29",
+   "note": "non-drop counts 30 a second right up to 24 hours"
+  },
+  {
+   "fps": 23.976,
+   "drop_frame": false,
+   "frames": 2073599,
+   "timecode": "23:59:59:23",
+   "note": "non-drop counts 24 a second right up to 24 hours"
+  },
+  {
+   "fps": 59.94,
+   "drop_frame": false,
+   "frames": 5183999,
+   "timecode": "23:59:59:59",
+   "note": "non-drop counts 60 a second right up to 24 hours"
   }
  ],
  "typed": [

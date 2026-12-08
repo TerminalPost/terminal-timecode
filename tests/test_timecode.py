@@ -2,6 +2,7 @@
 
 import doctest
 
+import opentimelineio.opentime as otio_time
 import pytest
 
 import terminal_timecode as tc
@@ -102,17 +103,13 @@ def test_every_frame_round_trips_at_rates_opentimelineio_does_not_know():
             assert tc.to_frames(tc.to_timecode(frames, fps), fps) == frames
 
 
-def test_plain_counting_agrees_with_opentimelineio(monkeypatch):
+def test_non_drop_counting_agrees_with_opentimelineio():
     rates = (23.976, 24, 25, 29.97, 30, 47.952, 48, 50, 59.94, 60)
-    hours = 23
-
-    def frames(fps):
-        return range(0, hours * 3600 * round(fps), 97)
-
-    known = {fps: [tc.to_timecode(n, fps) for n in frames(fps)] for fps in rates}
-    monkeypatch.setattr(tc, "_known_to_otio", lambda rate: False)
-    for fps, timecodes in known.items():
-        for n, value in zip(frames(fps), timecodes):
+    for fps in rates:
+        rate = tc.exact_rate(fps)
+        # up to 24 hours of real time: beyond it OpenTimelineIO wraps early at 1000/1001 rates
+        for n in range(0, int(rate * 86400), 97):
+            value = otio_time.to_timecode(otio_time.RationalTime(n, rate), rate, False)
             assert tc.to_timecode(n, fps) == value
             assert tc.to_frames(value, fps) == n
 

@@ -56,10 +56,6 @@ def _frame_digits(fps: float) -> int:
     return 3 if round(fps) >= 100 else 2
 
 
-def _known_to_otio(rate: float) -> bool:
-    return otio_time.RationalTime.is_valid_timecode_rate(rate)
-
-
 def skipped_per_minute(fps: float, drop_frame: bool) -> int:
     """How many frame numbers drop-frame skips each minute: 2 at 29.97, 4 at 59.94, 0 otherwise."""
     whole = round(fps)
@@ -94,9 +90,9 @@ def to_frames(value: str, fps: float, drop_frame: bool = False) -> int:
     if why:
         raise ValueError(f"{value} at {fps} fps: {why}")
     rate = exact_rate(fps)
-    if _known_to_otio(rate):
+    if drop_frame:
         return otio_time.from_timecode(value, rate).to_frames()
-    h, m, s, f = (int(part) for part in re.split(r"[:;]", value))  # non-drop: drop-frame needs 29.97 or 59.94
+    h, m, s, f = (int(part) for part in value.split(":"))  # non-drop: plain counting at the whole rate
     return ((h * 60 + m) * 60 + s) * round(rate) + f
 
 
@@ -107,9 +103,11 @@ def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
     if frames < 0:
         raise ValueError("frame numbers start at 0")
     rate = exact_rate(fps)
-    if _known_to_otio(rate):
+    if drop_frame:
         return otio_time.to_timecode(otio_time.RationalTime(frames, rate), rate, drop_frame)
-    whole = round(rate)  # non-drop at a rate OpenTimelineIO doesn't know: plain counting
+    # Non-drop: plain counting. OpenTimelineIO knows only some rates, and at 29.97 and 59.94 it wraps after 24 hours of
+    # real time, so the last 86 seconds before 24:00:00 came out wrong.
+    whole = round(rate)
     seconds, f = divmod(frames % (whole * 86400), whole)
     return f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}:{f:0{_frame_digits(fps)}d}"
 
