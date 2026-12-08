@@ -24,7 +24,7 @@ from importlib import resources
 
 import opentimelineio.opentime as otio_time
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = [
     "exact_rate",
     "examples",
@@ -37,7 +37,7 @@ __all__ = [
     "typed",
 ]
 
-SHAPE = re.compile(r"^(\d\d):(\d\d):(\d\d)([:;])(\d\d)$")
+SHAPE = re.compile(r"^(\d\d):(\d\d):(\d\d)([:;])(\d\d\d?)$")
 FIELDS = re.compile(r"^\D*(\d{1,3})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,3})\D*$")
 
 
@@ -51,6 +51,15 @@ def exact_rate(fps: float) -> float:
     raise ValueError(f"{fps} fps isn't a frame rate timecode knows")
 
 
+def _frame_digits(fps: float) -> int:
+    """Digits in the frames field: two, three from 100 fps up (as ffmpeg writes them)."""
+    return 3 if round(fps) >= 100 else 2
+
+
+def _known_to_otio(rate: float) -> bool:
+    return otio_time.RationalTime.is_valid_timecode_rate(rate)
+
+
 def skipped_per_minute(fps: float, drop_frame: bool) -> int:
     """How many frame numbers drop-frame skips each minute: 2 at 29.97, 4 at 59.94, 0 otherwise."""
     whole = round(fps)
@@ -59,10 +68,11 @@ def skipped_per_minute(fps: float, drop_frame: bool) -> int:
 
 def problem(value: str, fps: float, drop_frame: bool = False) -> str | None:
     """Why a timecode can't exist at this rate, or None if it can. Strict: two digits per field, ';' exactly when
-    drop-frame, no number drop-frame skips, below 24 hours. For lenient typing (1:0:0:0, 01000000), see typed()."""
+    drop-frame, no number drop-frame skips, below 24 hours; three frame digits from 100 fps up. For lenient typing
+    (1:0:0:0, 01000000), see typed()."""
     match = SHAPE.match(value or "")
-    if not match:
-        return "not HH:MM:SS:FF"
+    if not match or len(match[5]) != _frame_digits(fps):
+        return "not HH:MM:SS:FFF" if _frame_digits(fps) == 3 else "not HH:MM:SS:FF"
     h, m, s, f = (int(match[i]) for i in (1, 2, 3, 5))
     skipped = skipped_per_minute(fps, drop_frame)
     if drop_frame and not skipped:
@@ -83,7 +93,11 @@ def to_frames(value: str, fps: float, drop_frame: bool = False) -> int:
     why = problem(value, fps, drop_frame)
     if why:
         raise ValueError(f"{value} at {fps} fps: {why}")
-    return otio_time.from_timecode(value, exact_rate(fps)).to_frames()
+    rate = exact_rate(fps)
+    if _known_to_otio(rate):
+        return otio_time.from_timecode(value, rate).to_frames()
+    h, m, s, f = (int(part) for part in re.split(r"[:;]", value))  # non-drop: drop-frame needs 29.97 or 59.94
+    return ((h * 60 + m) * 60 + s) * round(rate) + f
 
 
 def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
@@ -93,30 +107,36 @@ def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
     if frames < 0:
         raise ValueError("frame numbers start at 0")
     rate = exact_rate(fps)
-    return otio_time.to_timecode(otio_time.RationalTime(frames, rate), rate, drop_frame)
+    if _known_to_otio(rate):
+        return otio_time.to_timecode(otio_time.RationalTime(frames, rate), rate, drop_frame)
+    whole = round(rate)  # non-drop at a rate OpenTimelineIO doesn't know: plain counting
+    seconds, f = divmod(frames % (whole * 86400), whole)
+    return f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}:{f:0{_frame_digits(fps)}d}"
 
 
 def typed(text: str, fps: float, drop_frame: bool = False) -> str:
     """What someone typed or pasted, as the nearest timecode that exists at this rate. Four fields with any
     separators (1:0:0:0, 01;00;00;00), or digits alone, filled from the left (0100 is 01:00:00:00; only the first
-    eight count). Then clamped: hours to 23, minutes and seconds to 59, frames below the rate, and a number
+    eight count, nine from 100 fps up, where frames take three). Then clamped: hours to 23, minutes and seconds to 59, frames below the rate, and a number
     drop-frame skips moves up to the first that exists. The separator follows `drop_frame`, not the text. Refuses
     text without a digit (ValueError)."""
     skipped = skipped_per_minute(fps, drop_frame)
     if drop_frame and not skipped:
         raise ValueError(f"{fps} fps has no drop-frame timecode")
+    width = _frame_digits(fps)
     fields = FIELDS.match(text or "")
     if fields:
-        digits = "".join(part.zfill(2)[-2:] for part in fields.groups())
+        *hms, frames = fields.groups()
+        digits = "".join(part.zfill(2)[-2:] for part in hms) + frames.zfill(width)[-width:]
     else:
-        digits = re.sub(r"\D", "", text or "")[:8].ljust(8, "0")
+        digits = re.sub(r"\D", "", text or "")[: 6 + width].ljust(6 + width, "0")
         if not re.search(r"\d", text or ""):
             raise ValueError(f"{text!r} has no digits")
-    h, m, s, f = (int(digits[i : i + 2]) for i in (0, 2, 4, 6))
+    h, m, s, f = int(digits[0:2]), int(digits[2:4]), int(digits[4:6]), int(digits[6:])
     h, m, s, f = min(h, 23), min(m, 59), min(s, 59), min(f, round(exact_rate(fps)) - 1)
     if skipped and s == 0 and m % 10 and f < skipped:
         f = skipped
-    return f"{h:02d}:{m:02d}:{s:02d}{';' if drop_frame else ':'}{f:02d}"
+    return f"{h:02d}:{m:02d}:{s:02d}{';' if drop_frame else ':'}{f:0{width}d}"
 
 
 def frame_number(

@@ -94,3 +94,30 @@ def test_what_timecode_doesnt_know_is_refused():
 
 def test_the_examples_in_the_docstring():
     assert doctest.testmod(tc).failed == 0
+
+
+def test_every_frame_round_trips_at_rates_opentimelineio_does_not_know():
+    for fps in (12, 15, 14.985, 100, 119.88, 120, 150):
+        for frames in range(0, round(fps) * 86400, 97):  # one day, then it wraps
+            assert tc.to_frames(tc.to_timecode(frames, fps), fps) == frames
+
+
+def test_plain_counting_agrees_with_opentimelineio(monkeypatch):
+    rates = (23.976, 24, 25, 29.97, 30, 47.952, 48, 50, 59.94, 60)
+    hours = 23
+
+    def frames(fps):
+        return range(0, hours * 3600 * round(fps), 97)
+
+    known = {fps: [tc.to_timecode(n, fps) for n in frames(fps)] for fps in rates}
+    monkeypatch.setattr(tc, "_known_to_otio", lambda rate: False)
+    for fps, timecodes in known.items():
+        for n, value in zip(frames(fps), timecodes):
+            assert tc.to_timecode(n, fps) == value
+            assert tc.to_frames(value, fps) == n
+
+
+def test_any_nine_digits_give_a_timecode_that_exists_from_100_fps_up():
+    for fps in (100, 119.88, 120, 150):
+        for n in range(0, 1_000_000_000, 104_729):
+            assert tc.problem(tc.typed(f"{n:09d}", fps), fps) is None
