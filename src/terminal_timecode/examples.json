@@ -1,11 +1,11 @@
 {
  "about": [
   "Timecode examples every implementation must pass (frames both ways, typed and pasted text, refused timecodes). The master copy is this file, in the terminal-timecode package; implementations in other languages keep copies, and their tests fail if a copy differs.",
-  "frames: a frame count from 00:00:00:00 and its timecode, both ways. fps is the real rate (23.976 counts as 24, 29.97 as 30); any whole rate and its 1000/1001 variant. Frames take two digits, three from 100 fps up (as ffmpeg writes them). Drop-frame applies to 29.97 and 59.94 only; ';' before the frames. Values cross-checked against an independent implementation and known points (29.97 drop-frame: 17982 = 00:10:00;00, 107892 = 01:00:00;00).",
-  "typed: eight typed digits (nine from 100 fps up) and the timecode that exists at that rate (clamped; for drop-frame, a skipped number moves up to the first one that exists).",
-  "pasted: text as people type or paste it, and the timecode it becomes: four fields with any separators (short fields get a leading zero), or digits alone (the first eight, nine from 100 fps up, filled from the left); then clamped as \"typed\" is. Text without a digit is refused.",
-  "refused: timecodes that don't exist at that rate, which a conversion must refuse rather than turn into a frame number: a number drop-frame skips, frames, seconds or minutes too high, 24 hours or more, a separator that doesn't match the drop-frame setting (';' means drop-frame), anything but two digits per field (three for the frames from 100 fps up). Lenient forms people type or paste (1:0:0:0, 01000000) are the typing field's job, before conversion.",
-  "numbered: frame numbers counted from a chosen start (\"start\" is frame \"start_number\"): VFX's 1001 at a reel's first frame, or 0 at 00:00:00:00 (00:00:00:000 from 100 fps up), the default. Both ways; a timecode before the start gets a smaller number, never below 0. Lengths (durations) are positions counted from 00:00:00:00, so they convert as \"frames\" does."
+  "frames: a frame count from 00:00:00:00 and its timecode, both ways. fps is the real rate (23.976 counts as 24, 29.97 as 30); any whole rate and its 1000/1001 variant. Frames take two digits, three above 100 fps (as ffmpeg writes them; at 100 the frames end at 99). Drop-frame applies to 29.97 and 59.94 only; ';' before the frames. Values cross-checked against an independent implementation and known points (29.97 drop-frame: 17982 = 00:10:00;00, 107892 = 01:00:00;00).",
+  "typed: eight typed digits (nine above 100 fps) and the timecode that exists at that rate (clamped; for drop-frame, a skipped number moves up to the first one that exists).",
+  "pasted: text as people type or paste it, and the timecode it becomes: four fields with any separators (short fields get a leading zero), or digits alone (the first eight, nine above 100 fps, filled from the left); then clamped as \"typed\" is. Text without a digit is refused.",
+  "refused: timecodes that don't exist at that rate, which a conversion must refuse rather than turn into a frame number: a number drop-frame skips, frames, seconds or minutes too high, 24 hours or more, a separator that doesn't match the drop-frame setting (';' means drop-frame), anything but two digits per field (three for the frames above 100 fps). Lenient forms people type or paste (1:0:0:0, 01000000) are the typing field's job, before conversion.",
+  "numbered: frame numbers counted from a chosen start (\"start\" is frame \"start_number\"): VFX's 1001 at a reel's first frame, or 0 at 00:00:00:00 (00:00:00:000 above 100 fps), the default. Both ways; a timecode before the start gets a smaller number, never below 0. Lengths (durations) are positions counted from 00:00:00:00, so they convert as \"frames\" does."
  ],
  "frames": [
   {
@@ -252,19 +252,19 @@
    "fps": 100,
    "drop_frame": false,
    "frames": 99,
-   "timecode": "00:00:00:099"
+   "timecode": "00:00:00:99"
   },
   {
    "fps": 100,
    "drop_frame": false,
    "frames": 100,
-   "timecode": "00:00:01:000"
+   "timecode": "00:00:01:00"
   },
   {
    "fps": 100,
    "drop_frame": false,
    "frames": 360000,
-   "timecode": "01:00:00:000"
+   "timecode": "01:00:00:00"
   },
   {
    "fps": 120,
@@ -322,6 +322,12 @@
    "frames": 5183999,
    "timecode": "23:59:59:59",
    "note": "non-drop counts 60 a second right up to 24 hours"
+  },
+  {
+   "fps": 100,
+   "drop_frame": false,
+   "frames": 5,
+   "timecode": "00:00:00:05"
   }
  ],
  "typed": [
@@ -406,7 +412,7 @@
    "fps": 120,
    "drop_frame": false,
    "timecode": "01:00:00:110",
-   "note": "nine digits from 100 fps up: three for the frames"
+   "note": "nine digits above 100 fps: three for the frames"
   },
   {
    "digits": "000001999",
@@ -497,7 +503,7 @@
    "fps": 120,
    "drop_frame": false,
    "timecode": "01:00:00:005",
-   "note": "three frame digits from 100 fps up"
+   "note": "three frame digits above 100 fps"
   },
   {
    "text": "1:0:0:150",
@@ -620,7 +626,7 @@
    "timecode": "00:00:00:100",
    "fps": 100,
    "drop_frame": false,
-   "why": "frames 0 to 99 at 100 fps"
+   "why": "frames 0 to 99 at 100 fps, in two digits"
   },
   {
    "timecode": "00:00:00:120",
@@ -632,7 +638,7 @@
    "timecode": "00:00:00:05",
    "fps": 120,
    "drop_frame": false,
-   "why": "three frame digits from 100 fps up"
+   "why": "three frame digits above 100 fps"
   },
   {
    "timecode": "00:00:00:005",
@@ -645,6 +651,12 @@
    "fps": 15,
    "drop_frame": true,
    "why": "no drop-frame at 15 fps"
+  },
+  {
+   "timecode": "00:00:00:005",
+   "fps": 100,
+   "drop_frame": false,
+   "why": "two frame digits at 100 fps: three only above 100, as ffmpeg writes them"
   }
  ],
  "numbered": [
@@ -711,7 +723,7 @@
    "start": "00:00:00:000",
    "start_number": 0,
    "number": 125,
-   "note": "three frame digits from 100 fps up, in the start too"
+   "note": "three frame digits above 100 fps, in the start too"
   }
  ],
  "numbered_refused": [

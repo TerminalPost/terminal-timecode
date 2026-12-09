@@ -24,7 +24,7 @@ from importlib import resources
 
 import opentimelineio.opentime as otio_time
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 __all__ = [
     "exact_rate",
     "examples",
@@ -52,12 +52,12 @@ def exact_rate(fps: float) -> float:
 
 
 def _frame_digits(fps: float) -> int:
-    """Digits in the frames field: two, three from 100 fps up (as ffmpeg writes them)."""
-    return 3 if round(fps) >= 100 else 2
+    """Digits in the frames field: two, three above 100 fps (as ffmpeg writes them; at 100 the frames end at 99)."""
+    return 3 if round(fps) > 100 else 2
 
 
 def _written(h: int, m: int, s: int, f: int, fps: float, drop_frame: bool) -> str:
-    """A timecode as it's written: ';' before the frames for drop-frame, three frame digits from 100 fps up."""
+    """A timecode as it's written: ';' before the frames for drop-frame, three frame digits above 100 fps."""
     return f"{h:02d}:{m:02d}:{s:02d}{';' if drop_frame else ':'}{f:0{_frame_digits(fps)}d}"
 
 
@@ -69,7 +69,7 @@ def skipped_per_minute(fps: float, drop_frame: bool) -> int:
 
 def problem(value: str, fps: float, drop_frame: bool = False) -> str | None:
     """Why a timecode can't exist at this rate, or None if it can. Strict: two digits per field (three for the frames
-    from 100 fps up), ';' exactly when drop-frame, no number drop-frame skips, below 24 hours. For lenient typing
+    above 100 fps), ';' exactly when drop-frame, no number drop-frame skips, below 24 hours. For lenient typing
     (1:0:0:0, 01000000), see typed()."""
     digits = _frame_digits(fps)
     match = SHAPE.match(value or "")
@@ -121,7 +121,7 @@ def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
 def typed(text: str, fps: float, drop_frame: bool = False) -> str:
     """What someone typed or pasted, as the nearest timecode that exists at this rate. Four fields with any
     separators (1:0:0:0, 01;00;00;00), or digits alone, filled from the left (0100 is 01:00:00:00; only the first
-    eight count, nine from 100 fps up, where frames take three). Then clamped: hours to 23, minutes and seconds to
+    eight count, nine above 100 fps, where frames take three). Then clamped: hours to 23, minutes and seconds to
     59, frames below the rate, and a number drop-frame skips moves up to the first that exists. The separator follows
     `drop_frame`, not the text. Refuses text without a digit (ValueError)."""
     skipped = skipped_per_minute(fps, drop_frame)

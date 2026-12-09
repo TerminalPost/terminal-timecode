@@ -20,7 +20,7 @@ tc.typed("1:2:3:99", 24)  # '01:02:03:23' (typed or pasted text, clamped to a ti
 
 Frame numbers count from 00:00:00:00. Rates: any whole number, and its 1000/1001 variant (23.976, 29.97, 59.94,
 119.88...). Non-drop timecode is plain counting at the whole rate (12, 15, 100, 120, 150 too); drop-frame goes through
-OpenTimelineIO. Frames take two digits, three from 100 fps up, as ffmpeg writes them (`00:00:00:005` at 120 fps).
+OpenTimelineIO. Frames take two digits, three above 100 fps, as ffmpeg writes them (`00:00:00:005` at 120 fps).
 Drop-frame exists at 29.97 and 59.94 only.
 
 ## The shared examples
@@ -33,7 +33,7 @@ checked against this one.
 ## Install and test
 
 ```
-pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.4.0.tar.gz"
+pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.4.1.tar.gz"
 pip install -e ".[test]" && pytest
 ```
 
