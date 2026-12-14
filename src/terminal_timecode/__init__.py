@@ -16,23 +16,31 @@ other languages keep a copy of that file and must pass it too.
     'drop-frame skips this number'
     >>> typed("1:2:3:99", 24)
     '01:02:03:23'
+    >>> to_seconds(1, 23.976)
+    Fraction(1001, 24000)
+    >>> from_seconds(0.042, 23.976)
+    1
 """
 
 import json
+import math
 import re
+from fractions import Fraction
 from importlib import resources
 
 import opentimelineio.opentime as otio_time
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"
 __all__ = [
     "exact_rate",
     "examples",
     "frame_number",
     "from_frame_number",
+    "from_seconds",
     "problem",
     "skipped_per_minute",
     "to_frames",
+    "to_seconds",
     "to_timecode",
     "typed",
 ]
@@ -166,6 +174,29 @@ def from_frame_number(
     if frames < 0:
         raise ValueError(f"frame {number} comes before 00:00:00:00 when {start} is frame {start_number}")
     return to_timecode(frames, fps, drop_frame)
+
+
+def _exact_fraction(fps: float) -> Fraction:
+    """exact_rate() as an exact fraction: 23.976 is 24000/1001, not the nearest float."""
+    rate = exact_rate(fps)
+    return Fraction(round(rate)) if rate.is_integer() else Fraction(round(fps) * 1000, 1001)
+
+
+def to_seconds(frames: int, fps: float) -> Fraction:
+    """The exact real time a frame starts at, counted from 00:00:00:00 (frame 1 at 23.976 is 1001/24000 s). Real time
+    is the same with or without drop-frame, which only changes how frames are labelled. Refuses negative frames."""
+    if frames < 0:
+        raise ValueError("frame numbers start at 0")
+    return frames / _exact_fraction(fps)
+
+
+def from_seconds(seconds: Fraction | float, fps: float) -> int:
+    """The nearest frame to a real time counted from 00:00:00:00, as formats that store seconds or milliseconds give
+    it; exactly half a frame rounds up, to the later frame. Floats are taken at their exact value: pass a Fraction
+    (Fraction(1001, 1000) for 1001 ms) where that matters. Refuses a time before 00:00:00:00."""
+    if seconds < 0:
+        raise ValueError(f"{seconds} s is before 00:00:00:00")
+    return math.floor(Fraction(seconds) * _exact_fraction(fps) + Fraction(1, 2))
 
 
 def examples() -> dict:

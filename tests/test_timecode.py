@@ -1,6 +1,7 @@
 """Every case in examples.json must hold."""
 
 import doctest
+from fractions import Fraction
 
 import opentimelineio.opentime as otio_time
 import pytest
@@ -91,6 +92,37 @@ def test_what_timecode_doesnt_know_is_refused():
     ):
         with pytest.raises(ValueError):
             call()
+
+
+@pytest.mark.parametrize("case", EXAMPLES["seconds"], ids=lambda case: f"{case['frames']}@{case['fps']}")
+def test_frames_and_seconds_both_ways(case):
+    assert tc.to_seconds(case["frames"], case["fps"]) == Fraction(case["seconds"])
+    assert tc.from_seconds(Fraction(case["seconds"]), case["fps"]) == case["frames"]
+
+
+@pytest.mark.parametrize("case", EXAMPLES["nearest"], ids=lambda case: f"{case['seconds']}s@{case['fps']}")
+def test_a_real_time_goes_to_the_nearest_frame(case):
+    assert tc.from_seconds(Fraction(case["seconds"]), case["fps"]) == case["frames"]
+
+
+@pytest.mark.parametrize("case", EXAMPLES["seconds_refused"], ids=lambda case: f"{case['seconds']}s@{case['fps']}")
+def test_a_real_time_before_zero_is_refused(case):
+    with pytest.raises(ValueError):
+        tc.from_seconds(Fraction(case["seconds"]), case["fps"])
+
+
+def test_seconds_may_be_given_as_a_float_or_a_whole_number():
+    assert tc.from_seconds(0.042, 23.976) == 1
+    assert tc.from_seconds(3600, 24) == 86400
+
+
+def test_every_frame_survives_milliseconds_at_every_kind_of_rate():
+    """A format that stores milliseconds (SRT, WebVTT) gives every frame back, rounded or cut to the millisecond."""
+    for fps in (23.976, 24, 25, 29.97, 30, 50, 59.94, 60, 119.88, 120):
+        for frames in range(0, round(fps) * 86400, 997):
+            ms = tc.to_seconds(frames, fps) * 1000
+            for kept in (round(ms), int(ms)):
+                assert tc.from_seconds(Fraction(kept, 1000), fps) == frames
 
 
 def test_the_examples_in_the_docstring():

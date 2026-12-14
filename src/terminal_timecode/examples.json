@@ -5,7 +5,9 @@
   "typed: eight typed digits (nine above 100 fps) and the timecode that exists at that rate (clamped; for drop-frame, a skipped number moves up to the first one that exists).",
   "pasted: text as people type or paste it, and the timecode it becomes: four fields with any separators (short fields get a leading zero), or digits alone (the first eight, nine above 100 fps, filled from the left); then clamped as \"typed\" is. Text without a digit is refused.",
   "refused: timecodes that don't exist at that rate, which a conversion must refuse rather than turn into a frame number: a number drop-frame skips, frames, seconds or minutes too high, 24 hours or more, a separator that doesn't match the drop-frame setting (';' means drop-frame), anything but two digits per field (three for the frames above 100 fps). Lenient forms people type or paste (1:0:0:0, 01000000) are the typing field's job, before conversion.",
-  "numbered: frame numbers counted from a chosen start (\"start\" is frame \"start_number\"): VFX's 1001 at a reel's first frame, or 0 at 00:00:00:00 (00:00:00:000 above 100 fps), the default. Both ways; a timecode before the start gets a smaller number, never below 0. Lengths (durations) are positions counted from 00:00:00:00, so they convert as \"frames\" does."
+  "numbered: frame numbers counted from a chosen start (\"start\" is frame \"start_number\"): VFX's 1001 at a reel's first frame, or 0 at 00:00:00:00 (00:00:00:000 above 100 fps), the default. Both ways; a timecode before the start gets a smaller number, never below 0. Lengths (durations) are positions counted from 00:00:00:00, so they convert as \"frames\" does.",
+  "seconds: a frame count from 00:00:00:00 and the exact real time it starts at, both ways. Seconds are written as a decimal or a fraction (\"1001/24000\"), exactly. Real time doesn't depend on drop-frame, which only changes how frames are labelled.",
+  "nearest: a real time, as a format that stores seconds or milliseconds gives it, and the nearest frame to it. Exactly half a frame rounds up, to the later frame. seconds_refused: real times before 00:00:00:00."
  ],
  "frames": [
   {
@@ -734,6 +736,109 @@
    "start": "01:00:00:00",
    "start_number": 1001,
    "why": "before frame 0"
+  }
+ ],
+ "seconds": [
+  {
+   "fps": 24,
+   "frames": 0,
+   "seconds": "0"
+  },
+  {
+   "fps": 24,
+   "frames": 1,
+   "seconds": "1/24"
+  },
+  {
+   "fps": 24,
+   "frames": 86400,
+   "seconds": "3600"
+  },
+  {
+   "fps": 25,
+   "frames": 90000,
+   "seconds": "3600"
+  },
+  {
+   "fps": 23.976,
+   "frames": 1,
+   "seconds": "1001/24000"
+  },
+  {
+   "fps": 23.976,
+   "frames": 86400,
+   "seconds": "3603.6",
+   "note": "01:00:00:00 at 23.976 is 3.6 s after an hour"
+  },
+  {
+   "fps": 29.97,
+   "frames": 107892,
+   "seconds": "3599.9964",
+   "note": "01:00:00;00 drop-frame, 3.6 ms before an hour"
+  },
+  {
+   "fps": 59.94,
+   "frames": 1,
+   "seconds": "1001/60000"
+  },
+  {
+   "fps": 120,
+   "frames": 1,
+   "seconds": "1/120"
+  }
+ ],
+ "nearest": [
+  {
+   "fps": 25,
+   "seconds": "0.02",
+   "frames": 1,
+   "note": "exactly half a frame rounds up"
+  },
+  {
+   "fps": 25,
+   "seconds": "0.0199",
+   "frames": 0
+  },
+  {
+   "fps": 23.976,
+   "seconds": "0.042",
+   "frames": 1,
+   "note": "frame 1 (41.708 ms) rounded to milliseconds"
+  },
+  {
+   "fps": 23.976,
+   "seconds": "0.041",
+   "frames": 1,
+   "note": "frame 1 cut to milliseconds"
+  },
+  {
+   "fps": 23.976,
+   "seconds": "3603.6",
+   "frames": 86400
+  },
+  {
+   "fps": 24,
+   "seconds": "3600.02",
+   "frames": 86400,
+   "note": "0.48 of a frame late"
+  },
+  {
+   "fps": 24,
+   "seconds": "3600.021",
+   "frames": 86401,
+   "note": "0.504 of a frame late"
+  },
+  {
+   "fps": 29.97,
+   "seconds": "3600",
+   "frames": 107892
+  }
+ ],
+ "seconds_refused": [
+  {
+   "fps": 24,
+   "seconds": "-0.001",
+   "why": "before 00:00:00:00"
   }
  ]
 }
