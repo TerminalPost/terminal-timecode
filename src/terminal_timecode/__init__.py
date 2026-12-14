@@ -20,6 +20,8 @@ other languages keep a copy of that file and must pass it too.
     Fraction(1001, 24000)
     >>> from_seconds(0.042, 23.976)
     1
+    >>> to_clock(86400, 23.976, ",")
+    '01:00:03,600'
 """
 
 import json
@@ -30,15 +32,17 @@ from importlib import resources
 
 import opentimelineio.opentime as otio_time
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 __all__ = [
     "exact_rate",
     "examples",
     "frame_number",
+    "from_clock",
     "from_frame_number",
     "from_seconds",
     "problem",
     "skipped_per_minute",
+    "to_clock",
     "to_frames",
     "to_seconds",
     "to_timecode",
@@ -46,6 +50,7 @@ __all__ = [
 ]
 
 SHAPE = re.compile(r"^(\d\d):(\d\d):(\d\d)([:;])(\d\d\d?)$")
+CLOCK = re.compile(r"^(?:(\d{2,}):)?(\d\d):(\d\d)[.,](\d{1,3})$")
 FIELDS = re.compile(r"^\D*(\d{1,3})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,3})\D*$")
 
 
@@ -197,6 +202,26 @@ def from_seconds(seconds: Fraction | float, fps: float) -> int:
     if seconds < 0:
         raise ValueError(f"{seconds} s is before 00:00:00:00")
     return math.floor(Fraction(seconds) * _exact_fraction(fps) + Fraction(1, 2))
+
+
+def to_clock(frames: int, fps: float, decimal_mark: str = ".") -> str:
+    """The time a frame starts at as a clock time, HH:MM:SS, the decimal mark and milliseconds (`01:00:03,600`), to
+    the nearest millisecond; exactly half a millisecond rounds up. Hours past 99 take more digits: no wrapping."""
+    ms = math.floor(to_seconds(frames, fps) * 1000 + Fraction(1, 2))
+    seconds, ms = divmod(ms, 1000)
+    return f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}{decimal_mark}{ms:03d}"
+
+
+def from_clock(text: str) -> Fraction:
+    """Clock text as exact seconds: `HH:MM:SS.mmm`, hours optional (`MM:SS.mmm`), `.` or `,` before one to three
+    decimal digits (`00:00:01,5` is 1.5 s). Refuses anything else, and minutes or seconds above 59 (ValueError)."""
+    match = CLOCK.match(text or "")
+    if not match:
+        raise ValueError(f"{text!r} isn't a clock time: [HH:]MM:SS.mmm")
+    hours, minutes, seconds, decimals = match.groups()
+    if int(minutes) > 59 or int(seconds) > 59:
+        raise ValueError(f"{text}: minutes or seconds too high")
+    return (int(hours or 0) * 60 + int(minutes)) * 60 + int(seconds) + Fraction(int(decimals), 10 ** len(decimals))
 
 
 def examples() -> dict:

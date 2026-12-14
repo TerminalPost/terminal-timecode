@@ -7,7 +7,9 @@
   "refused: timecodes that don't exist at that rate, which a conversion must refuse rather than turn into a frame number: a number drop-frame skips, frames, seconds or minutes too high, 24 hours or more, a separator that doesn't match the drop-frame setting (';' means drop-frame), anything but two digits per field (three for the frames above 100 fps). Lenient forms people type or paste (1:0:0:0, 01000000) are the typing field's job, before conversion.",
   "numbered: frame numbers counted from a chosen start (\"start\" is frame \"start_number\"): VFX's 1001 at a reel's first frame, or 0 at 00:00:00:00 (00:00:00:000 above 100 fps), the default. Both ways; a timecode before the start gets a smaller number, never below 0. Lengths (durations) are positions counted from 00:00:00:00, so they convert as \"frames\" does.",
   "seconds: a frame count from 00:00:00:00 and the exact real time it starts at, both ways. Seconds are written as a decimal or a fraction (\"1001/24000\"), exactly. Real time doesn't depend on drop-frame, which only changes how frames are labelled.",
-  "nearest: a real time, as a format that stores seconds or milliseconds gives it, and the nearest frame to it. Exactly half a frame rounds up, to the later frame. seconds_refused: real times before 00:00:00:00."
+  "nearest: a real time, as a format that stores seconds or milliseconds gives it, and the nearest frame to it. Exactly half a frame rounds up, to the later frame. seconds_refused: real times before 00:00:00:00.",
+  "clock: a frame count from 00:00:00:00 and the clock time it starts at, HH:MM:SS then the decimal mark and milliseconds, to the nearest millisecond (exactly half a millisecond rounds up). Hours past 99 take more digits; no wrapping at 24 hours.",
+  "clock_read: clock text and the exact seconds it means: hours optional, '.' or ',' before one to three decimal digits ('5' is half a second). clock_refused: clock text that must be refused."
  ],
  "frames": [
   {
@@ -839,6 +841,118 @@
    "fps": 24,
    "seconds": "-0.001",
    "why": "before 00:00:00:00"
+  }
+ ],
+ "clock": [
+  {
+   "fps": 24,
+   "frames": 0,
+   "decimal_mark": ".",
+   "clock": "00:00:00.000"
+  },
+  {
+   "fps": 24,
+   "frames": 3,
+   "decimal_mark": ".",
+   "clock": "00:00:00.125"
+  },
+  {
+   "fps": 25,
+   "frames": 1,
+   "decimal_mark": ",",
+   "clock": "00:00:00,040"
+  },
+  {
+   "fps": 23.976,
+   "frames": 25,
+   "decimal_mark": ".",
+   "clock": "00:00:01.043",
+   "note": "1042.708 ms"
+  },
+  {
+   "fps": 23.976,
+   "frames": 86400,
+   "decimal_mark": ",",
+   "clock": "01:00:03,600"
+  },
+  {
+   "fps": 29.97,
+   "frames": 107892,
+   "decimal_mark": ".",
+   "clock": "00:59:59.996",
+   "note": "3599.9964 s"
+  },
+  {
+   "fps": 80,
+   "frames": 1,
+   "decimal_mark": ".",
+   "clock": "00:00:00.013",
+   "note": "12.5 ms: half rounds up"
+  },
+  {
+   "fps": 24,
+   "frames": 8640000,
+   "decimal_mark": ".",
+   "clock": "100:00:00.000",
+   "note": "no wrapping"
+  }
+ ],
+ "clock_read": [
+  {
+   "clock": "01:00:03,600",
+   "seconds": "3603.6"
+  },
+  {
+   "clock": "01:00:03.600",
+   "seconds": "3603.6"
+  },
+  {
+   "clock": "00:03.600",
+   "seconds": "3.6",
+   "note": "hours left out"
+  },
+  {
+   "clock": "00:00:01,5",
+   "seconds": "1.5",
+   "note": "one decimal digit"
+  },
+  {
+   "clock": "00:00:01,05",
+   "seconds": "1.05"
+  },
+  {
+   "clock": "100:00:00.000",
+   "seconds": "360000"
+  }
+ ],
+ "clock_refused": [
+  {
+   "clock": "00:60:00.000",
+   "why": "minutes too high"
+  },
+  {
+   "clock": "00:00:60.000",
+   "why": "seconds too high"
+  },
+  {
+   "clock": "00:00:01",
+   "why": "no decimal mark"
+  },
+  {
+   "clock": "00:00:01.0000",
+   "why": "more than three decimal digits"
+  },
+  {
+   "clock": "0:1:02.000",
+   "why": "minutes and seconds take two digits"
+  },
+  {
+   "clock": "-00:00:01.000",
+   "why": "before 00:00:00"
+  },
+  {
+   "clock": "",
+   "why": "empty"
   }
  ]
 }

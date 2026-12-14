@@ -111,6 +111,29 @@ def test_a_real_time_before_zero_is_refused(case):
         tc.from_seconds(Fraction(case["seconds"]), case["fps"])
 
 
+@pytest.mark.parametrize("case", EXAMPLES["clock"], ids=lambda case: f"{case['frames']}@{case['fps']}")
+def test_a_frame_as_a_clock_time(case):
+    assert tc.to_clock(case["frames"], case["fps"], case["decimal_mark"]) == case["clock"]
+
+
+@pytest.mark.parametrize("case", EXAMPLES["clock_read"], ids=lambda case: case["clock"])
+def test_clock_text_as_seconds(case):
+    assert tc.from_clock(case["clock"]) == Fraction(case["seconds"])
+
+
+@pytest.mark.parametrize("case", EXAMPLES["clock_refused"], ids=lambda case: case["clock"] or "empty")
+def test_clock_text_that_cannot_be_a_time_is_refused(case):
+    with pytest.raises(ValueError):
+        tc.from_clock(case["clock"])
+
+
+def test_every_frame_survives_a_clock_time_at_every_kind_of_rate():
+    for fps in (23.976, 24, 25, 29.97, 30, 50, 59.94, 60, 119.88, 120):
+        for frames in range(0, round(fps) * 86400, 997):
+            for mark in (".", ","):
+                assert tc.from_seconds(tc.from_clock(tc.to_clock(frames, fps, mark)), fps) == frames
+
+
 def test_seconds_may_be_given_as_a_float_or_a_whole_number():
     assert tc.from_seconds(0.042, 23.976) == 1
     assert tc.from_seconds(3600, 24) == 86400

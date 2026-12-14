@@ -20,6 +20,8 @@ tc.frame_number("01:00:01:00", 24, start="01:00:00:00", start_number=1001)  # 10
 tc.typed("1:2:3:99", 24)  # '01:02:03:23' (typed or pasted text, clamped to a timecode that exists)
 tc.to_seconds(1, 23.976)  # Fraction(1001, 24000), the exact real time a frame starts at
 tc.from_seconds(Fraction(42, 1000), 23.976)  # 1, the nearest frame to 42 ms (exactly half a frame rounds up)
+tc.to_clock(86400, 23.976, ",")  # '01:00:03,600', a frame as a clock time (SRT, WebVTT)
+tc.from_clock("00:03.600")  # Fraction(18, 5), clock text as seconds
 ```
 
 Frame numbers count from 00:00:00:00. Rates: any whole number, and its 1000/1001 variant (23.976, 29.97, 59.94,
@@ -29,15 +31,15 @@ Drop-frame exists at 29.97 and 59.94 only.
 
 ## The shared examples
 
-`src/terminal_timecode/examples.json` (also `terminal_timecode.examples()`) lists worked cases: frames ↔ timecode and
-frames ↔ seconds both ways, typed and pasted text and what it becomes, and timecodes that must be refused. It's the
+`src/terminal_timecode/examples.json` (also `terminal_timecode.examples()`) lists worked cases: frames ↔ timecode,
+seconds and clock times, typed and pasted text and what it becomes, and timecodes that must be refused. It's the
 contract for every timecode implementation in Terminal's tools: this package and the ones in other languages each run
 it, and their copies are checked against this one.
 
 ## Install and test
 
 ```
-pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.5.0.tar.gz"
+pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.6.0.tar.gz"
 pip install -e ".[test]" && pytest
 ```
 
