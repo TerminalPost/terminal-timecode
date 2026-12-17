@@ -1,7 +1,7 @@
 {
  "about": [
   "Timecode examples every implementation must pass (frames both ways, typed and pasted text, refused timecodes). The master copy is this file, in the terminal-timecode package; implementations in other languages keep copies, and their tests fail if a copy differs.",
-  "frames: a frame count from 00:00:00:00 and its timecode, both ways. fps is the real rate (23.976 counts as 24, 29.97 as 30); any whole rate and its 1000/1001 variant. Frames take two digits, three above 100 fps (as ffmpeg writes them; at 100 the frames end at 99). Drop-frame applies to 29.97 and 59.94 only; ';' before the frames. Values cross-checked against an independent implementation and known points (29.97 drop-frame: 17982 = 00:10:00;00, 107892 = 01:00:00;00).",
+  "frames: a frame count from 00:00:00:00 and its timecode, both ways. fps is the real rate (23.976 counts as 24, 29.97 as 30); any whole rate and its 1000/1001 variant. Frames take two digits, three above 100 fps (as ffmpeg writes them; at 100 the frames end at 99). Drop-frame applies to 29.97, 59.94 and 119.88 only; ';' before the frames. Values cross-checked against an independent implementation and known points (29.97 drop-frame: 17982 = 00:10:00;00, 107892 = 01:00:00;00).",
   "typed: eight typed digits (nine above 100 fps) and the timecode that exists at that rate (clamped; for drop-frame, a skipped number moves up to the first one that exists).",
   "pasted: text as people type or paste it, and the timecode it becomes: four fields with any separators (short fields get a leading zero), or digits alone (the first eight, nine above 100 fps, filled from the left); then clamped as \"typed\" is. Text without a digit is refused.",
   "refused: timecodes that don't exist at that rate, which a conversion must refuse rather than turn into a frame number: a number drop-frame skips, frames, seconds or minutes too high, 24 hours or more, a separator that doesn't match the drop-frame setting (';' means drop-frame), anything but two digits per field (three for the frames above 100 fps). Lenient forms people type or paste (1:0:0:0, 01000000) are the typing field's job, before conversion.",
@@ -229,6 +229,48 @@
    "timecode": "01:00:00;00"
   },
   {
+   "fps": 119.88,
+   "drop_frame": true,
+   "frames": 7199,
+   "timecode": "00:00:59;119"
+  },
+  {
+   "fps": 119.88,
+   "drop_frame": true,
+   "frames": 7200,
+   "timecode": "00:01:00;008"
+  },
+  {
+   "fps": 119.88,
+   "drop_frame": true,
+   "frames": 7201,
+   "timecode": "00:01:00;009"
+  },
+  {
+   "fps": 119.88,
+   "drop_frame": true,
+   "frames": 71927,
+   "timecode": "00:09:59;119"
+  },
+  {
+   "fps": 119.88,
+   "drop_frame": true,
+   "frames": 71928,
+   "timecode": "00:10:00;000"
+  },
+  {
+   "fps": 119.88,
+   "drop_frame": true,
+   "frames": 431568,
+   "timecode": "01:00:00;000"
+  },
+  {
+   "fps": 119.88,
+   "drop_frame": true,
+   "frames": 10357631,
+   "timecode": "23:59:59;119"
+  },
+  {
    "fps": 15,
    "drop_frame": false,
    "frames": 14,
@@ -431,6 +473,13 @@
    "drop_frame": false,
    "timecode": "01:00:00:110",
    "note": "filled from the left to nine digits"
+  },
+  {
+   "digits": "000100000",
+   "fps": 119.88,
+   "drop_frame": true,
+   "timecode": "00:01:00;008",
+   "note": "a number drop-frame skips moves up to the first that exists"
   }
  ],
  "pasted": [
@@ -541,6 +590,18 @@
    "fps": 59.94,
    "drop_frame": true,
    "why": "59.94 drop-frame skips 00 to 03"
+  },
+  {
+   "timecode": "00:01:00;007",
+   "fps": 119.88,
+   "drop_frame": true,
+   "why": "119.88 drop-frame skips 000 to 007"
+  },
+  {
+   "timecode": "00:01:00;008",
+   "fps": 120,
+   "drop_frame": true,
+   "why": "no drop-frame at 120 fps"
   },
   {
    "timecode": "00:00:00:24",

@@ -29,7 +29,7 @@ import re
 from fractions import Fraction
 from importlib import resources
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 __all__ = [
     "exact_rate",
     "examples",
@@ -72,9 +72,9 @@ def _written(h: int, m: int, s: int, f: int, fps: float, drop_frame: bool) -> st
 
 
 def skipped_per_minute(fps: float, drop_frame: bool) -> int:
-    """How many frame numbers drop-frame skips each minute: 2 at 29.97, 4 at 59.94, 0 otherwise."""
+    """How many frame numbers drop-frame skips each minute: 2 at 29.97, 4 at 59.94, 8 at 119.88, 0 otherwise."""
     whole = round(fps)
-    return whole // 15 if drop_frame and whole in (30, 60) and exact_rate(fps) != whole else 0
+    return whole // 15 if drop_frame and whole in (30, 60, 120) and exact_rate(fps) != whole else 0
 
 
 def problem(value: str, fps: float, drop_frame: bool = False) -> str | None:
