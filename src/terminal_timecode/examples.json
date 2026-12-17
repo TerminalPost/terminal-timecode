@@ -9,7 +9,8 @@
   "seconds: a frame count from 00:00:00:00 and the exact real time it starts at, both ways. Seconds are written as a decimal or a fraction (\"1001/24000\"), exactly. Real time doesn't depend on drop-frame, which only changes how frames are labelled.",
   "nearest: a real time, as a format that stores seconds or milliseconds gives it, and the nearest frame to it. Exactly half a frame rounds up, to the later frame. seconds_refused: real times before 00:00:00:00.",
   "clock: a frame count from 00:00:00:00 and the clock time it starts at, HH:MM:SS then the decimal mark and milliseconds, to the nearest millisecond (exactly half a millisecond rounds up). Hours past 99 take more digits; no wrapping at 24 hours.",
-  "clock_read: clock text and the exact seconds it means: hours optional, '.' or ',' before one to three decimal digits ('5' is half a second). clock_refused: clock text that must be refused."
+  "clock_read: clock text and the exact seconds it means: hours optional, '.' or ',' before one to three decimal digits ('5' is half a second). clock_refused: clock text that must be refused.",
+  "past_midnight: a frame count from 00:00:00:00 and its timecode, both ways, for a count that goes on after 23:59:59 instead of starting again at 00:00:00:00: the hours go on to 24 and end at 99. Only where a caller asks for it: without that, the same timecode is refused and the same count starts again. past_midnight_refused: timecodes refused even then."
  ],
  "frames": [
   {
@@ -722,6 +723,106 @@
    "fps": 100,
    "drop_frame": false,
    "why": "two frame digits at 100 fps: three only above 100, as ffmpeg writes them"
+  }
+ ],
+ "past_midnight": [
+  {
+   "fps": 24,
+   "drop_frame": false,
+   "frames": 2073599,
+   "timecode": "23:59:59:23"
+  },
+  {
+   "fps": 24,
+   "drop_frame": false,
+   "frames": 2073600,
+   "timecode": "24:00:00:00"
+  },
+  {
+   "fps": 24,
+   "drop_frame": false,
+   "frames": 2073840,
+   "timecode": "24:00:10:00"
+  },
+  {
+   "fps": 24,
+   "drop_frame": false,
+   "frames": 2160000,
+   "timecode": "25:00:00:00"
+  },
+  {
+   "fps": 24,
+   "drop_frame": false,
+   "frames": 8639999,
+   "timecode": "99:59:59:23"
+  },
+  {
+   "fps": 23.976,
+   "drop_frame": false,
+   "frames": 2073600,
+   "timecode": "24:00:00:00"
+  },
+  {
+   "fps": 25,
+   "drop_frame": false,
+   "frames": 2160000,
+   "timecode": "24:00:00:00"
+  },
+  {
+   "fps": 29.97,
+   "drop_frame": true,
+   "frames": 2589407,
+   "timecode": "23:59:59;29"
+  },
+  {
+   "fps": 29.97,
+   "drop_frame": true,
+   "frames": 2589408,
+   "timecode": "24:00:00;00"
+  },
+  {
+   "fps": 29.97,
+   "drop_frame": true,
+   "frames": 2591208,
+   "timecode": "24:01:00;02"
+  },
+  {
+   "fps": 59.94,
+   "drop_frame": true,
+   "frames": 5178816,
+   "timecode": "24:00:00;00"
+  },
+  {
+   "fps": 119.88,
+   "drop_frame": true,
+   "frames": 10357632,
+   "timecode": "24:00:00;000"
+  },
+  {
+   "fps": 120,
+   "drop_frame": false,
+   "frames": 10368000,
+   "timecode": "24:00:00:000"
+  }
+ ],
+ "past_midnight_refused": [
+  {
+   "timecode": "24:01:00;00",
+   "fps": 29.97,
+   "drop_frame": true,
+   "why": "drop-frame skips 00 at the start of minute 1 of every hour"
+  },
+  {
+   "timecode": "24:60:00:00",
+   "fps": 24,
+   "drop_frame": false,
+   "why": "minutes never reach 60"
+  },
+  {
+   "timecode": "100:00:00:00",
+   "fps": 24,
+   "drop_frame": false,
+   "why": "two digits for the hours"
   }
  ],
  "numbered": [

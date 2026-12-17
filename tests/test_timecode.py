@@ -102,6 +102,39 @@ def test_drop_frame_at_11988_is_2997_with_four_frames_for_each():
     assert tc.to_timecode(day * 4, 119.88, True) == "00:00:00;000"
 
 
+@pytest.mark.parametrize("case", EXAMPLES["past_midnight"], ids=label)
+def test_a_count_can_go_on_past_midnight_both_ways(case):
+    rate = (case["fps"], case["drop_frame"])
+    assert tc.to_timecode(case["frames"], *rate, past_midnight=True) == case["timecode"]
+    assert tc.problem(case["timecode"], *rate, past_midnight=True) is None
+    assert tc.to_frames(case["timecode"], *rate, past_midnight=True) == case["frames"]
+
+
+@pytest.mark.parametrize("case", EXAMPLES["past_midnight_refused"], ids=label)
+def test_what_is_refused_even_past_midnight(case):
+    assert tc.problem(case["timecode"], case["fps"], case["drop_frame"], past_midnight=True)
+    with pytest.raises(ValueError):
+        tc.to_frames(case["timecode"], case["fps"], case["drop_frame"], past_midnight=True)
+
+
+@pytest.mark.parametrize(("fps", "drop"), [(24, False), (29.97, True), (59.94, True), (119.88, True), (120, False)])
+def test_the_second_day_is_the_first_with_24_more_hours(fps, drop):
+    day = tc.to_frames(tc.to_timecode(0, fps, drop).replace("00", "24", 1), fps, drop, past_midnight=True)
+    for n in (*range(0, day, 97), day - 1):
+        first, second = tc.to_timecode(n, fps, drop), tc.to_timecode(day + n, fps, drop, past_midnight=True)
+        assert second == f"{int(first[:2]) + 24}{first[2:]}"
+        assert tc.to_frames(second, fps, drop, past_midnight=True) == day + n
+        assert tc.to_timecode(n, fps, drop, past_midnight=True) == first
+        assert tc.to_timecode(day + n, fps, drop) == first
+
+
+def test_past_midnight_has_to_be_asked_for_and_ends_at_99_hours():
+    assert tc.to_timecode(24 * 86400, 24) == "00:00:00:00"
+    assert tc.problem("24:00:00:00", 24) == "hours, minutes or seconds too high"
+    with pytest.raises(ValueError):
+        tc.to_timecode(24 * 360_000, 24, past_midnight=True)
+
+
 def test_drop_frame_is_never_guessed():
     # OpenTimelineIO alone would write 00:01:00;02 here: at 29.97 it assumes drop-frame unless told.
     assert tc.to_timecode(1800, 29.97) == "00:01:00:00"

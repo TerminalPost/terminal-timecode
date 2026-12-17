@@ -29,7 +29,7 @@ import re
 from fractions import Fraction
 from importlib import resources
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 __all__ = [
     "exact_rate",
     "examples",
@@ -77,10 +77,10 @@ def skipped_per_minute(fps: float, drop_frame: bool) -> int:
     return whole // 15 if drop_frame and whole in (30, 60, 120) and exact_rate(fps) != whole else 0
 
 
-def problem(value: str, fps: float, drop_frame: bool = False) -> str | None:
+def problem(value: str, fps: float, drop_frame: bool = False, *, past_midnight: bool = False) -> str | None:
     """Why a timecode can't exist at this rate, or None if it can. Strict: two digits per field (three for the frames
-    above 100 fps), ';' exactly when drop-frame, no number drop-frame skips, below 24 hours. For lenient typing
-    (1:0:0:0, 01000000), see typed()."""
+    above 100 fps), ';' exactly when drop-frame, no number drop-frame skips, below 24 hours (100 with
+    `past_midnight`). For lenient typing (1:0:0:0, 01000000), see typed()."""
     digits = _frame_digits(fps)
     match = SHAPE.match(value or "")
     if not match or len(match[5]) != digits:
@@ -91,7 +91,7 @@ def problem(value: str, fps: float, drop_frame: bool = False) -> str | None:
         return "no drop-frame at this rate"
     if (match[4] == ";") != drop_frame:
         return "drop-frame needs ';'" if drop_frame else "';' means drop-frame"
-    if h > 23 or m > 59 or s > 59:
+    if (h > 23 and not past_midnight) or m > 59 or s > 59:
         return "hours, minutes or seconds too high"
     if f >= round(fps):
         return "frames too high for this rate"
@@ -100,9 +100,10 @@ def problem(value: str, fps: float, drop_frame: bool = False) -> str | None:
     return None
 
 
-def to_frames(value: str, fps: float, drop_frame: bool = False) -> int:
-    """A timecode to its frame number counted from 00:00:00:00. Refuses one that can't exist (ValueError)."""
-    why = problem(value, fps, drop_frame)
+def to_frames(value: str, fps: float, drop_frame: bool = False, *, past_midnight: bool = False) -> int:
+    """A timecode to its frame number counted from 00:00:00:00. Refuses one that can't exist (ValueError).
+    `past_midnight` takes hours from 24 to 99 too, as a count that went on after 23:59:59."""
+    why = problem(value, fps, drop_frame, past_midnight=past_midnight)
     if why:
         raise ValueError(f"{value} at {fps} fps: {why}")
     h, m, s, f = (int(part) for part in re.split("[:;]", value))
@@ -111,8 +112,9 @@ def to_frames(value: str, fps: float, drop_frame: bool = False) -> int:
     return (minutes * 60 + s) * round(exact_rate(fps)) + f - skipped
 
 
-def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
-    """A frame number counted from 00:00:00:00 to its timecode (wrapping at 24 hours). Refuses negative frames."""
+def to_timecode(frames: int, fps: float, drop_frame: bool = False, *, past_midnight: bool = False) -> str:
+    """A frame number counted from 00:00:00:00 to its timecode. At 24 hours it starts again at 00:00:00:00, or with
+    `past_midnight` goes on to 24:00:00:00, up to 99 hours. Refuses negative frames."""
     if drop_frame and not skipped_per_minute(fps, drop_frame):
         raise ValueError(f"{fps} fps has no drop-frame timecode")
     if frames < 0:
@@ -121,7 +123,11 @@ def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
     skipped = skipped_per_minute(fps, drop_frame)
     # Add the numbers drop-frame skipped so far: in every ten minutes, nine minutes skip. Then count plainly.
     ten_minutes = whole * 600 - 9 * skipped
-    tens, rest = divmod(frames % (ten_minutes * 144), ten_minutes)
+    if not past_midnight:
+        frames %= ten_minutes * 144
+    elif frames >= ten_minutes * 600:
+        raise ValueError(f"frame {frames} at {fps} fps is past 99 hours, and timecode has two digits for them")
+    tens, rest = divmod(frames, ten_minutes)
     minutes_skipped = max(0, rest - skipped) // (whole * 60 - skipped)  # the first of the ten skips nothing
     number = tens * whole * 600 + rest + minutes_skipped * skipped
     seconds, f = divmod(number, whole)
