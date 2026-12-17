@@ -1,9 +1,8 @@
 """Timecode and frame numbers, both ways, strictly: one codebase for Terminal's tools.
 
-Built on OpenTimelineIO's `opentime` (ASWF, Apache-2.0), adding what it leaves to its callers:
-- timecodes that can't exist are refused: OpenTimelineIO quietly turns 00:01:00;00 at 29.97 drop-frame, a number
-  drop-frame skips, into the wrong frame (1798);
-- drop-frame is always stated, never guessed: OpenTimelineIO assumes drop-frame at 29.97 unless told otherwise.
+Plain Python with no dependencies, checked against OpenTimelineIO's `opentime` in the tests. Two rules:
+- timecodes that can't exist are refused, such as 00:01:00;00 at 29.97 drop-frame, a number drop-frame skips;
+- drop-frame is always stated, never guessed.
 
 Every function here passes every case in `examples.json` (frames both ways, typed text, refused timecodes). Implementations in
 other languages keep a copy of that file and must pass it too.
@@ -30,9 +29,7 @@ import re
 from fractions import Fraction
 from importlib import resources
 
-import opentimelineio.opentime as otio_time
-
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 __all__ = [
     "exact_rate",
     "examples",
@@ -108,11 +105,10 @@ def to_frames(value: str, fps: float, drop_frame: bool = False) -> int:
     why = problem(value, fps, drop_frame)
     if why:
         raise ValueError(f"{value} at {fps} fps: {why}")
-    rate = exact_rate(fps)
-    if drop_frame:
-        return otio_time.from_timecode(value, rate).to_frames()
-    h, m, s, f = (int(part) for part in value.split(":"))  # non-drop: plain counting at the whole rate
-    return ((h * 60 + m) * 60 + s) * round(rate) + f
+    h, m, s, f = (int(part) for part in re.split("[:;]", value))
+    minutes = h * 60 + m
+    skipped = skipped_per_minute(fps, drop_frame) * (minutes - minutes // 10)  # every minute but each tenth
+    return (minutes * 60 + s) * round(exact_rate(fps)) + f - skipped
 
 
 def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
@@ -121,14 +117,15 @@ def to_timecode(frames: int, fps: float, drop_frame: bool = False) -> str:
         raise ValueError(f"{fps} fps has no drop-frame timecode")
     if frames < 0:
         raise ValueError("frame numbers start at 0")
-    rate = exact_rate(fps)
-    if drop_frame:
-        return otio_time.to_timecode(otio_time.RationalTime(frames, rate), rate, drop_frame)
-    # Non-drop: plain counting. OpenTimelineIO knows only some rates, and at 29.97 and 59.94 it wraps after 24 hours of
-    # real time, so the last 86 seconds before 24:00:00 came out wrong.
-    whole = round(rate)
-    seconds, f = divmod(frames % (whole * 86400), whole)
-    return _written(seconds // 3600, seconds // 60 % 60, seconds % 60, f, fps, False)
+    whole = round(exact_rate(fps))
+    skipped = skipped_per_minute(fps, drop_frame)
+    # Add the numbers drop-frame skipped so far: in every ten minutes, nine minutes skip. Then count plainly.
+    ten_minutes = whole * 600 - 9 * skipped
+    tens, rest = divmod(frames % (ten_minutes * 144), ten_minutes)
+    minutes_skipped = max(0, rest - skipped) // (whole * 60 - skipped)  # the first of the ten skips nothing
+    number = tens * whole * 600 + rest + minutes_skipped * skipped
+    seconds, f = divmod(number, whole)
+    return _written(seconds // 3600, seconds // 60 % 60, seconds % 60, f, fps, drop_frame)
 
 
 def typed(text: str, fps: float, drop_frame: bool = False) -> str:

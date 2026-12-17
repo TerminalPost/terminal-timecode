@@ -1,12 +1,13 @@
 # terminal-timecode
 
-Timecode and frame numbers, both ways, strictly. A small layer over [OpenTimelineIO](https://opentimeline.io)'s
-`opentime` that adds two things it leaves to its callers:
+Timecode and frame numbers, both ways, strictly. Plain Python with no dependencies, and two rules:
 
 - **Timecodes that can't exist are refused.** `00:01:00;00` at 29.97 drop-frame (a number drop-frame skips), frame
   24 at 24 fps, `;` at a non-drop rate, 24 hours or more: `problem()` says why, `to_frames()` raises `ValueError`.
-  OpenTimelineIO alone turns some of these into the wrong frame.
-- **Drop-frame is always stated, never guessed.** OpenTimelineIO assumes drop-frame at 29.97 unless told otherwise.
+- **Drop-frame is always stated, never guessed.**
+
+The tests check the counting against [OpenTimelineIO](https://opentimeline.io)'s `opentime`, which isn't needed
+to use the package.
 
 ```python
 from fractions import Fraction
@@ -25,9 +26,8 @@ tc.from_clock("00:03.600")  # Fraction(18, 5), clock text as seconds
 ```
 
 Frame numbers count from 00:00:00:00. Rates: any whole number, and its 1000/1001 variant (23.976, 29.97, 59.94,
-119.88...). Non-drop timecode is plain counting at the whole rate (12, 15, 100, 120, 150 too); drop-frame goes through
-OpenTimelineIO. Frames take two digits, three above 100 fps, as ffmpeg writes them (`00:00:00:005` at 120 fps).
-Drop-frame exists at 29.97 and 59.94 only.
+119.88...). Timecode counts at the whole rate (12, 15, 100, 120, 150 too), and drop-frame skips numbers. Frames take
+two digits, three above 100 fps, as ffmpeg writes them (`00:00:00:005` at 120 fps). Drop-frame exists at 29.97 and 59.94 only.
 
 ## The shared examples
 
@@ -39,7 +39,7 @@ it, and their copies are checked against this one.
 ## Install and test
 
 ```
-pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.6.0.tar.gz"
+pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.7.0.tar.gz"
 pip install -e ".[test]" && pytest
 ```
 
