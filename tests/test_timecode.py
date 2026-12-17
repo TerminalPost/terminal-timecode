@@ -78,6 +78,18 @@ def test_every_frame_round_trips_at_drop_frame_rates():
             assert tc.to_frames(tc.to_timecode(frames, fps, True), fps, True) == frames
 
 
+@pytest.mark.parametrize("fps", [29.97, 59.94])
+def test_drop_frame_counting_agrees_with_opentimelineio(fps):
+    rate = tc.exact_rate(fps)
+    day = tc.to_frames(f"23:59:59;{round(fps) - 1}", fps, True) + 1
+    # The skipping repeats every ten minutes: every frame of the first twenty, then samples of the whole day.
+    for n in (*range(round(fps) * 1200), *range(0, day, 97), day - 1):
+        value = tc.to_timecode(n, fps, True)
+        assert value == otio_time.to_timecode(otio_time.RationalTime(n, rate), rate, True)
+        assert tc.to_frames(value, fps, True) == n == otio_time.from_timecode(value, rate).to_frames()
+    assert tc.to_timecode(day, fps, True) == "00:00:00;00"
+
+
 def test_drop_frame_is_never_guessed():
     # OpenTimelineIO alone would write 00:01:00;02 here: at 29.97 it assumes drop-frame unless told.
     assert tc.to_timecode(1800, 29.97) == "00:01:00:00"
@@ -86,6 +98,7 @@ def test_drop_frame_is_never_guessed():
 def test_what_timecode_doesnt_know_is_refused():
     for call in (
         lambda: tc.to_timecode(0, 26.5),
+        lambda: tc.to_frames("00:00:00:00", 26.5),
         lambda: tc.to_timecode(0, 24, drop_frame=True),
         lambda: tc.to_timecode(-1, 24),
         lambda: tc.exact_rate(0),
