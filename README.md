@@ -27,7 +27,8 @@ tc.from_clock("00:03.600")  # Fraction(18, 5), clock text as seconds
 
 Frame numbers count from 00:00:00:00. Rates: any whole number, and its 1000/1001 variant (23.976, 29.97, 59.94,
 119.88...). Timecode counts at the whole rate (12, 15, 100, 120, 150 too), and drop-frame skips numbers. Frames take
-two digits, three above 100 fps, as ffmpeg writes them (`00:00:00:005` at 120 fps). Drop-frame exists at 29.97 and 59.94 only.
+two digits, three above 100 fps, as ffmpeg writes them (`00:00:00:005` at 120 fps). Drop-frame exists at
+29.97, 59.94 and 119.88 only.
 
 ## The shared examples
 
@@ -39,7 +40,7 @@ it, and their copies are checked against this one.
 ## Install and test
 
 ```
-pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.7.0.tar.gz"
+pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.8.0.tar.gz"
 pip install -e ".[test]" && pytest
 ```
 

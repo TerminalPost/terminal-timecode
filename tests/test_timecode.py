@@ -73,7 +73,7 @@ def test_frame_numbers_below_zero_are_refused(case):
 
 
 def test_every_frame_round_trips_at_drop_frame_rates():
-    for fps in (29.97, 59.94):
+    for fps in (29.97, 59.94, 119.88):
         for frames in range(0, 2 * 3600 * 60, 37):
             assert tc.to_frames(tc.to_timecode(frames, fps, True), fps, True) == frames
 
@@ -88,6 +88,18 @@ def test_drop_frame_counting_agrees_with_opentimelineio(fps):
         assert value == otio_time.to_timecode(otio_time.RationalTime(n, rate), rate, True)
         assert tc.to_frames(value, fps, True) == n == otio_time.from_timecode(value, rate).to_frames()
     assert tc.to_timecode(day, fps, True) == "00:00:00;00"
+
+
+def test_drop_frame_at_11988_is_2997_with_four_frames_for_each():
+    # OpenTimelineIO has no drop-frame at 119.88, so this compares with 29.97, which is checked against it above.
+    day = tc.to_frames("23:59:59;29", 29.97, True) + 1
+    for n in (*range(30 * 1200), *range(0, day, 97), day - 1):
+        slow = tc.to_timecode(n, 29.97, True)
+        for extra in range(4):
+            value = f"{slow[:9]}{int(slow[9:]) * 4 + extra:03d}"
+            assert tc.to_timecode(n * 4 + extra, 119.88, True) == value
+            assert tc.to_frames(value, 119.88, True) == n * 4 + extra
+    assert tc.to_timecode(day * 4, 119.88, True) == "00:00:00;000"
 
 
 def test_drop_frame_is_never_guessed():
@@ -183,9 +195,9 @@ def test_non_drop_counting_agrees_with_opentimelineio():
 
 
 def test_any_nine_digits_give_a_timecode_that_exists_above_100_fps():
-    for fps in (119.88, 120, 150):
+    for fps, drop in ((119.88, False), (119.88, True), (120, False), (150, False)):
         for n in range(0, 1_000_000_000, 104_729):
-            assert tc.problem(tc.typed(f"{n:09d}", fps), fps) is None
+            assert tc.problem(tc.typed(f"{n:09d}", fps, drop), fps, drop) is None
 
 
 def test_frame_numbers_count_from_00_00_00_00_by_default_at_every_rate():
