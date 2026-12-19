@@ -56,11 +56,12 @@ FIELDS = re.compile(r"^\D*(\d{1,3})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,3})\D*$")
 
 def exact_rate(fps: float) -> float:
     """The exact rate for a nominal one: 23.976 is 24000/1001, 29.97 is 30000/1001, 59.94 is 60000/1001."""
-    whole = round(fps)
-    if whole > 0 and abs(fps - whole) < 1e-6:
-        return float(whole)
-    if whole > 0 and abs(fps - whole * 1000 / 1001) < 0.01:
-        return whole * 1000 / 1001
+    if math.isfinite(fps):
+        whole = round(fps)
+        if whole > 0 and abs(fps - whole) < 1e-6:
+            return float(whole)
+        if whole > 0 and abs(fps - whole * 1000 / 1001) < 0.01:
+            return whole * 1000 / 1001
     raise ValueError(f"{fps} fps isn't a frame rate timecode knows")
 
 
