@@ -30,6 +30,9 @@ Frame numbers count from 00:00:00:00. Rates: any whole number, and its 1000/1001
 two digits, three above 100 fps, as ffmpeg writes them (`00:00:00:005` at 120 fps). Drop-frame exists at
 29.97, 59.94 and 119.88 only.
 
+After `23:59:59:23` the count starts again at `00:00:00:00`. With `past_midnight=True`, `to_timecode()`, `to_frames()` and
+`problem()` go on to `24:00:00:00` instead, up to 99 hours: `to_timecode(2073840, 24, past_midnight=True)` is `24:00:10:00`.
+
 ## The shared examples
 
 `src/terminal_timecode/examples.json` (also `terminal_timecode.examples()`) lists worked cases: frames ↔ timecode,
@@ -40,7 +43,7 @@ it, and their copies are checked against this one.
 ## Install and test
 
 ```
-pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.8.0.tar.gz"
+pip install "terminal-timecode @ https://github.com/TerminalPost/terminal-timecode/archive/refs/tags/v0.9.0.tar.gz"
 pip install -e ".[test]" && pytest
 ```
 
