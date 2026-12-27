@@ -29,8 +29,9 @@ import re
 from fractions import Fraction
 from importlib import resources
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 __all__ = [
+    "at_rate",
     "exact_rate",
     "examples",
     "frame_number",
@@ -205,6 +206,12 @@ def from_seconds(seconds: Fraction | float, fps: float) -> int:
     if seconds < 0:
         raise ValueError(f"{seconds} s is before 00:00:00:00")
     return math.floor(Fraction(seconds) * _exact_fraction(fps) + Fraction(1, 2))
+
+
+def at_rate(frames: int, fps: float, other_fps: float) -> Fraction:
+    """The exact count that lasts as long at another rate: 100 frames at 24 are 104 1/6 at 25. Not rounded: whether
+    part of a frame counts is for the caller to say (`math.floor`, `math.ceil`). Refuses negative frames."""
+    return to_seconds(frames, fps) * _exact_fraction(other_fps)
 
 
 def to_clock(frames: int, fps: float, decimal_mark: str = ".") -> str:

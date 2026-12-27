@@ -10,7 +10,8 @@
   "nearest: a real time, as a format that stores seconds or milliseconds gives it, and the nearest frame to it. Exactly half a frame rounds up, to the later frame. seconds_refused: real times before 00:00:00:00.",
   "clock: a frame count from 00:00:00:00 and the clock time it starts at, HH:MM:SS then the decimal mark and milliseconds, to the nearest millisecond (exactly half a millisecond rounds up). Hours past 99 take more digits; no wrapping at 24 hours.",
   "clock_read: clock text and the exact seconds it means: hours optional, '.' or ',' before one to three decimal digits ('5' is half a second). clock_refused: clock text that must be refused.",
-  "past_midnight: a frame count from 00:00:00:00 and its timecode, both ways, for a count that goes on after 23:59:59 instead of starting again at 00:00:00:00: the hours go on to 24 and end at 99. Only where a caller asks for it: without that, the same timecode is refused and the same count starts again. past_midnight_refused: timecodes refused even then."
+  "past_midnight: a frame count from 00:00:00:00 and its timecode, both ways, for a count that goes on after 23:59:59 instead of starting again at 00:00:00:00: the hours go on to 24 and end at 99. Only where a caller asks for it: without that, the same timecode is refused and the same count starts again. past_midnight_refused: timecodes refused even then.",
+  "other_rate: a frame count at one rate and the exact count, as a fraction or a whole number, that lasts as long at another rate. It is not rounded: whether part of a frame counts is for the caller to say. Real time doesn't depend on drop-frame. other_rate_refused: counts below 0."
  ],
  "frames": [
   {
@@ -1115,6 +1116,91 @@
   {
    "clock": "",
    "why": "empty"
+  }
+ ],
+ "other_rate": [
+  {
+   "frames": 0,
+   "fps": 24,
+   "other_fps": 25,
+   "other_frames": "0"
+  },
+  {
+   "frames": 24,
+   "fps": 24,
+   "other_fps": 25,
+   "other_frames": "25"
+  },
+  {
+   "frames": 100,
+   "fps": 24,
+   "other_fps": 25,
+   "other_frames": "625/6",
+   "note": "104 frames and a sixth of one"
+  },
+  {
+   "frames": 1,
+   "fps": 24,
+   "other_fps": 48,
+   "other_frames": "2"
+  },
+  {
+   "frames": 1,
+   "fps": 50,
+   "other_fps": 25,
+   "other_frames": "1/2"
+  },
+  {
+   "frames": 48,
+   "fps": 24,
+   "other_fps": 24,
+   "other_frames": "48"
+  },
+  {
+   "frames": 1001,
+   "fps": 24,
+   "other_fps": 23.976,
+   "other_frames": "1000",
+   "note": "23.976 is 24000/1001"
+  },
+  {
+   "frames": 1000,
+   "fps": 23.976,
+   "other_fps": 24,
+   "other_frames": "1001"
+  },
+  {
+   "frames": 864000,
+   "fps": 24,
+   "other_fps": 23.976,
+   "other_frames": "864000000/1001",
+   "note": "ten hours"
+  },
+  {
+   "frames": 1,
+   "fps": 23.976,
+   "other_fps": 29.97,
+   "other_frames": "5/4"
+  },
+  {
+   "frames": 30000,
+   "fps": 29.97,
+   "other_fps": 25,
+   "other_frames": "25025"
+  },
+  {
+   "frames": 1,
+   "fps": 59.94,
+   "other_fps": 119.88,
+   "other_frames": "2"
+  }
+ ],
+ "other_rate_refused": [
+  {
+   "frames": -1,
+   "fps": 24,
+   "other_fps": 25,
+   "why": "frame numbers start at 0"
   }
  ]
 }
