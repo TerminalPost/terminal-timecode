@@ -197,6 +197,27 @@ def test_seconds_may_be_given_as_a_float_or_a_whole_number():
     assert tc.from_seconds(3600, 24) == 86400
 
 
+@pytest.mark.parametrize(
+    "case", EXAMPLES["other_rate"], ids=lambda case: f"{case['frames']}@{case['fps']}-{case['other_fps']}"
+)
+def test_frames_at_another_rate_last_as_long(case):
+    assert tc.at_rate(case["frames"], case["fps"], case["other_fps"]) == Fraction(case["other_frames"])
+
+
+@pytest.mark.parametrize("case", EXAMPLES["other_rate_refused"], ids=lambda case: str(case["frames"]))
+def test_a_count_below_zero_is_refused_at_another_rate(case):
+    with pytest.raises(ValueError):
+        tc.at_rate(case["frames"], case["fps"], case["other_fps"])
+
+
+def test_frames_at_another_rate_agree_with_opentimelineio():
+    for fps in (24, 25, 30, 48, 50, 60):
+        for other in (24, 25, 30, 48, 50, 60):
+            for frames in (0, 1, 7, 1001, 86399):
+                theirs = otio_time.RationalTime(frames, fps).rescaled_to(other).value
+                assert float(tc.at_rate(frames, fps, other)) == pytest.approx(theirs)
+
+
 def test_every_frame_survives_milliseconds_at_every_kind_of_rate():
     """A format that stores milliseconds (SRT, WebVTT) gives every frame back, rounded or cut to the millisecond."""
     for fps in (23.976, 24, 25, 29.97, 30, 50, 59.94, 60, 119.88, 120):
